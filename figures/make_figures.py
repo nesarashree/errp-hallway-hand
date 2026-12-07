@@ -53,7 +53,7 @@ def log_axis(ax):
 def fig_regret():
     r = load("core.json")
     Ts, E = [5, 10, 20, 40], [0.0, 0.05, 0.1, 0.2, 0.3]
-    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.2), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.45), constrained_layout=True)
     for ax, eps, lab in zip(axes[:2], ("0.05", "0.3"), ("a", "b")):
         for m in STYLE:
             band(ax, Ts, [r["T_sweep"][eps][str(T)][m] for T in Ts], "regret", m)
@@ -82,7 +82,7 @@ def fig_regret():
     for ax in axes:
         log_axis(ax)
     axes[0].set_ylabel("regret (log scale)")
-    axes[0].legend(fontsize=6.5, loc="upper left")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=5, fontsize=7, frameon=False)
     fig.savefig(os.path.join(OUT, "regret.pdf"))
     plt.close(fig)
 

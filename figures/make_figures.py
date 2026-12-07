@@ -160,9 +160,9 @@ def fig_rl():
     r = load("rl.json")
     core = load("core.json")["T_sweep"]["0.3"]
     ex = load("optimal.json")["exact"]
-    fig, axes = plt.subplots(1, 2, figsize=(3.45, 2.0), constrained_layout=True)
-    for ax, key, T, title in ((axes[0], "tabular_T10", 10, "(a) tabular, T = 10"),
-                              (axes[1], "linear_T20", 20, "(b) linear features, T = 20")):
+    fig, axes = plt.subplots(1, 2, figsize=(3.45, 2.5), constrained_layout=True)
+    for ax, key, T, title in ((axes[0], "tabular_T10", 10, "(a) table, T = 10"),
+                              (axes[1], "linear_T20", 20, "(b) linear, T = 20")):
         c = r[key]
         xs, ys, ci = [p["episodes"] for p in c], [p["regret"][0] for p in c], [p["regret"][1] for p in c]
         ax.errorbar(xs, ys, yerr=ci, color=INK, marker="o", ms=3.5, lw=1.4, capsize=2, label="Q-learning")
@@ -172,9 +172,10 @@ def fig_rl():
         ax.axhline(ex[f"{T}|0.3"]["regret"], color=INK, lw=1.1, ls=":", label="Bayes-optimal")
         ax.set_xscale("log")
         ax.set_xlabel("training episodes")
-        ax.set_title(title, fontsize=7.5, loc="left")
-    axes[0].set_ylabel("regret, ε = 0.3")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=3, fontsize=6)
+        ax.set_title(title, fontsize=8, loc="left")
+        ax.set_xticks([1e3, 1e4, 1e5])
+    axes[0].set_ylabel("regret (ε = 0.3)")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=2, fontsize=6.5, frameon=False)
     fig.savefig(os.path.join(OUT, "rl.pdf"))
     plt.close(fig)
 

@@ -12,19 +12,14 @@ The simulated hand is deterministic, so each table is 0/1.
 import json
 import os
 
-from hand_sim import ROOT, HandSim, angle_to_tile, grip_percent, model
+from hand_sim import ROOT, HandSim, angle_to_tile, grip_percent, model, read_level
 
 SETTLES = [0.5, 0.05, 0.02, 0.01]
 
 
-def touch_force(sim):
-    """Total normal force (N) on the hand's 30 simulated touch sensors."""
-    return float(sum(sim.data.sensordata[:sim.model.nsensor]))
-
-
 def measure(scene, settle):
     sim = HandSim(scene)
-    table, angles, force = {}, {}, {}
+    table, table_force, angles, force = {}, {}, {}, {}
     try:
         for s in model.STATES:
             for a in model.ACTIONS:
@@ -33,12 +28,15 @@ def measure(scene, settle):
                 sim.command_grip(model.clamp(s + a))
                 sim.run_for(settle)
                 ang = sim.finger_angle()
+                f = sim.touch_force()
                 table[f"{s},{a}"] = angle_to_tile(ang)
+                table_force[f"{s},{a}"] = read_level(ang, f, "force")
                 angles[f"{s},{a}"] = round(ang, 2)
-                force[f"{s},{a}"] = round(touch_force(sim), 2)
+                force[f"{s},{a}"] = round(f, 2)
     finally:
         sim.close()
-    return {"next_tile": table, "finger_angle_deg": angles, "touch_force_N": force}
+    return {"next_tile": table, "next_tile_force_readout": table_force,
+            "finger_angle_deg": angles, "touch_force_N": force}
 
 
 def main():
@@ -47,9 +45,10 @@ def main():
         for settle in SETTLES:
             key = f"{scene}_settle{int(settle * 1000)}ms"
             out["tables"][key] = measure(scene, settle)
-            nxt = out["tables"][key]["next_tile"]
-            miss = [k for k, v in nxt.items() if v != model.clamp(int(k.split(",")[0]) + int(k.split(",")[1]))]
-            print(f"{key:20s} pairs that miss the commanded level: {miss or 'none'}")
+            for ro in ("next_tile", "next_tile_force_readout"):
+                nxt = out["tables"][key][ro]
+                miss = [k for k, v in nxt.items() if v != model.clamp(int(k.split(",")[0]) + int(k.split(",")[1]))]
+                print(f"{key:20s} {ro:24s} pairs that miss the commanded level: {miss or 'none'}")
     path = os.path.join(ROOT, "data", "hand_transitions.json")
     with open(path, "w") as f:
         json.dump(out, f, indent=1)

@@ -49,6 +49,8 @@ def panel(game, k):
     d.text((12, bottom + 24), "blue = person's goal (hidden from machine)", fill=(37, 125, 224), font=F_SMALL)
     grip = grip_percent(game.tiles[k])
     d.text((12, bottom + 44), f"hand grip now: {grip:.0f}%", fill=(25, 25, 25), font=F_BODY)
+    if k and game.readout == "force":
+        d.text((12, bottom + 64), f"touch force: {game.steps[k - 1]['touch_force']:.0f} N", fill=(100, 100, 100), font=F_SMALL)
     return img
 
 
@@ -75,15 +77,18 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--T", type=int, default=20)
     p.add_argument("--eps", type=float, default=0.05)
+    p.add_argument("--readout", default="angle", choices=["angle", "force"],
+                   help="how the grip level is read from the hand (force: touch sensors count too)")
     args = p.parse_args()
 
-    tag = f"hand_{args.scene}_goal{int(grip_percent(args.goal))}"
+    tag = f"hand_{args.scene}_goal{int(grip_percent(args.goal))}" + ("_force" if args.readout == "force" else "")
     media = os.path.join(ROOT, "media")
     stills = os.path.join(media, "frames", tag)
     os.makedirs(stills, exist_ok=True)
 
     sim = HandSim(args.scene)
-    game = ClosedLoopGame(args.goal, T=args.T, eps=args.eps, method=args.method, seed=args.seed)
+    game = ClosedLoopGame(args.goal, T=args.T, eps=args.eps, method=args.method, seed=args.seed,
+                          readout=args.readout)
     renderer = mujoco.Renderer(sim.model, H, W)
     cam = mujoco.MjvCamera()
     mujoco.mjv_defaultFreeCamera(sim.model, cam)
@@ -118,7 +123,7 @@ def main():
 
     gif = os.path.join(media, f"{tag}.gif")
     imageio.mimsave(gif, frames[::2], duration=2000 / FPS, loop=0)  # every 2nd frame keeps the file small
-    log = {"scene": args.scene, "goal": args.goal, "method": args.method, "seed": args.seed, "eps": args.eps,
+    log = {"readout": args.readout, "scene": args.scene, "goal": args.goal, "method": args.method, "seed": args.seed, "eps": args.eps,
            "tiles": game.tiles, "beliefs": [b.tolist() for b in game.beliefs], "steps": game.steps}
     with open(os.path.join(ROOT, "results", f"{tag}.json"), "w") as f:
         json.dump(log, f, indent=1)

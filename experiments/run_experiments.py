@@ -2,7 +2,7 @@
 Run every experiment in the paper and save the numbers to results/*.json.
 
     python3 experiments/run_experiments.py            # everything (a few minutes)
-    python3 experiments/run_experiments.py core       # just one: core | eps | drift | hand
+    python3 experiments/run_experiments.py core       # just one: optimal | asym | core | eps | drift | hand
 
 All experiments use 2000 games per setting with common random numbers (seed 0).
 """
@@ -69,15 +69,39 @@ def drift():
     save(out, "drift.json")
 
 
+# Published single-trial ErrP decoding rates, as (miss rate, false-alarm rate):
+# monitoring an external agent, 75.8% of error and 63.2% of correct trials recognised
+# (Chavarriaga & Millan 2010); interaction paradigm, >= 79% and >= 82.4% (Ferrez & Millan 2008).
+ERRP_RATES = {"monitoring": (0.242, 0.368), "interaction": (0.21, 0.176)}
+
+
+def asymmetric():
+    """Asymmetric (published) ErrP noise: model it correctly vs assume a symmetric flip rate."""
+    out = {}
+    for name, (miss, fa) in ERRP_RATES.items():
+        sym = round((miss + fa) / 2, 3)
+        for T in (20, 40):
+            for model_name, assumed in (("asymmetric", (miss, fa)), ("symmetric", sym)):
+                for m, d in (("thompson", 1), ("qmdp", 1), ("lookahead", 2)):
+                    st = game.Setup(T=T, eps=(miss, fa), filter="assumed", eps_assumed=assumed, depth=d)
+                    out[f"{name}|{T}|{model_name}|{lbl(m, d)}"] = game.run(st, m, N)
+    save(out, "asymmetric.json")
+
+
+def lbl(method, depth):
+    return name(method, depth)
+
+
 def hand_tables():
     tables = json.load(open(os.path.join(ROOT, "data", "hand_transitions.json")))["tables"]
 
-    def table(key):
-        nxt = tables[key]["next_tile"]
+    def table(key, readout="next_tile"):
+        nxt = tables[key][readout]
         return model.deterministic_dynamics({(int(k.split(",")[0]), int(k.split(",")[1])): v for k, v in nxt.items()})
 
     return {"nominal": model.nominal_dynamics(), "hand_free": table("free_settle500ms"),
-            "hand_bar": table("bar_settle500ms")}
+            "hand_bar": table("bar_settle500ms"),
+            "hand_bar_force": table("bar_settle500ms", "next_tile_force_readout")}
 
 
 def hand():
@@ -102,7 +126,30 @@ def hand():
     save(out, "hand_mismatch.json")
 
 
-EXPERIMENTS = {"core": core, "eps": unknown_eps, "drift": drift, "hand": hand}
+def optimal():
+    """Exact Bayes-optimal regret (analytic, no sampling) for T <= 20, plus a simulated check."""
+    import numpy as np
+    from hallway.optimal import BayesOptimal
+    out = {"exact": {}, "simulated_check": {}}
+    P = model.nominal_dynamics()
+    for T in (5, 10, 20):
+        Q, V = model.solve(P, T)
+        best = model.best_mask(Q)
+        for eps in (0.0, 0.05, 0.1, 0.2, 0.3):
+            t = time.time()
+            o = BayesOptimal(P, T, best, eps)
+            v_opt = float(np.mean([o.value(0, s, (0,) * 5) for s in model.STATES]))
+            out["exact"][f"{T}|{eps}"] = {"regret": float(V[:, 0, :].mean()) - v_opt, "value": v_opt,
+                                         "oracle_value": float(V[:, 0, :].mean()), "belief_states": len(o.memo),
+                                         "solve_seconds": time.time() - t}
+            print(f"  exact T={T} eps={eps}: regret {out['exact'][f'{T}|{eps}']['regret']:.2f} "
+                  f"({len(o.memo)} states, {time.time() - t:.0f} s)", flush=True)
+            del o
+    out["simulated_check"]["10|0.3"] = game.run(game.Setup(T=10, eps=0.3), "optimal", N)
+    save(out, "optimal.json")
+
+
+EXPERIMENTS = {"optimal": optimal, "asym": asymmetric, "core": core, "eps": unknown_eps, "drift": drift, "hand": hand}
 
 if __name__ == "__main__":
     for key in (sys.argv[1:] or EXPERIMENTS):

@@ -52,3 +52,23 @@ def test_lookahead_values_bounded_by_qmdp():
 def test_oracle_zero_regret_on_average():
     r = game.run(game.Setup(T=10, eps=0.05), "oracle", n_games=400)
     assert abs(r["regret"][0]) < 3 * r["regret"][1] + 0.5
+
+
+def test_bayes_optimal_between_lookahead_and_oracle():
+    """The exact optimum is bounded above by the oracle and is no worse than 2-step lookahead."""
+    from hallway.optimal import BayesOptimal
+    T, eps = 5, 0.1
+    P = model.nominal_dynamics()
+    Q, V = model.solve(P, T)
+    o = BayesOptimal(P, T, model.best_mask(Q), eps)
+    v_opt = np.mean([o.value(0, s, (0,) * 5) for s in model.STATES])
+    regret_opt = V[:, 0, :].mean() - v_opt
+    assert 0 <= regret_opt
+    la = game.run(game.Setup(T=T, eps=eps, depth=2), "lookahead", n_games=1000)
+    assert regret_opt <= la["regret"][0] + 3 * la["regret"][1]
+    # counts statistic reproduces the belief
+    b = np.array([1, 1, 1, 1, 1]) * 1.0
+    for m in [(0, 1, 2, 0, 3), (2, 2, 2, 2, 2)]:
+        r = eps / (1 - eps)
+        b = r ** np.array(m, float); b /= b.sum()
+        assert o.counts_from_belief(b) == o._norm(m)

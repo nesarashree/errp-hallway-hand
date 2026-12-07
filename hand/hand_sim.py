@@ -61,6 +61,20 @@ def angle_to_tile(finger_angle):
     return int(min(model.STATES, key=lambda k: abs(k / (model.N_STATES - 1) - f)))
 
 
+# Grip readouts. "angle": nearest level to the mean finger angle (fails when an object stops
+# the fingers). "force": the same, but a touch force above FULL_GRIP_FORCE counts as 100% grip.
+# Measured on the bar: 2.2 N at 50%, 16 N at 75%, 67-73 N when 100% is commanded, so 35 N
+# (about the geometric mean of 16 and 73) separates "holding at 75%" from "squeezing at 100%".
+FULL_GRIP_FORCE = 35.0
+
+
+def read_level(finger_angle, touch_force, readout="angle"):
+    level = angle_to_tile(finger_angle)
+    if readout == "force" and touch_force > FULL_GRIP_FORCE:
+        level = model.N_STATES - 1
+    return level
+
+
 def disable_hand_self_collision(m, hand_root="ability_hand"):
     """
     The hand's simplified collision meshes overlap, so with self-contact the fingers jam on the
@@ -105,6 +119,10 @@ class HandSim:
     def finger_angle(self):
         return sum(math.degrees(self.data.qpos[a]) for a in self.finger_qpos) / len(self.finger_qpos)
 
+    def touch_force(self):
+        """Total normal force (N) on the hand's 30 simulated touch sensors."""
+        return float(sum(self.data.sensordata[:self.model.nsensor]))
+
     def step(self):
         self.controller.actuate(data=self.data)
         mujoco.mj_step(self.model, self.data)
@@ -126,8 +144,8 @@ class HandSim:
 class ClosedLoopGame:
     """The hallway game, one step at a time, with the hand deciding where the machine lands."""
 
-    def __init__(self, goal, T=20, eps=0.05, method="thompson", start=0, seed=1):
-        self.goal, self.T, self.eps, self.method = goal, T, eps, method
+    def __init__(self, goal, T=20, eps=0.05, method="thompson", start=0, seed=1, readout="angle"):
+        self.goal, self.T, self.eps, self.method, self.readout = goal, T, eps, method, readout
         self.rng = np.random.default_rng(seed)
         P = model.nominal_dynamics()
         self.person_best = model.best_mask(model.solve(P, T)[0])
@@ -140,13 +158,14 @@ class ClosedLoopGame:
         ai = self.planner.act(self.method, self.belief, t, s, self.rng)
         return ai, model.clamp(s + model.ACTIONS[ai])
 
-    def observe(self, ai, finger_angle):
+    def observe(self, ai, finger_angle, touch_force=0.0):
         t, s = len(self.steps), self.tiles[-1]
-        landed = angle_to_tile(finger_angle)
+        landed = read_level(finger_angle, touch_force, self.readout)
         error = bl.person_error(self.person_best, self.goal, t, s, ai, self.eps, self.rng.random())
         self.belief = bl.update(self.belief, self.person_best, t, s, ai, error, self.eps)
         self.steps.append({"t": t, "tile": s, "action": model.ACTIONS[ai], "landed": landed,
-                           "error": bool(error), "finger_angle": finger_angle})
+                           "error": bool(error), "finger_angle": finger_angle,
+                           "touch_force": touch_force})
         self.beliefs.append(self.belief.copy())
         self.tiles.append(landed)
 
@@ -162,7 +181,7 @@ def play(sim, game, settle=0.5, hold=0.5, tick=None, on_step=None):
         ai, target = game.choose()
         sim.command_grip(target)
         sim.run_for(settle, tick)
-        game.observe(ai, sim.finger_angle())
+        game.observe(ai, sim.finger_angle(), sim.touch_force())
         if on_step:
             on_step(k)
         sim.run_for(hold if k < game.T else max(hold, 1.5), tick)

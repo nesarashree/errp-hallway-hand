@@ -8,6 +8,7 @@ and returns an action index into model.ACTIONS. Ties are broken uniformly at ran
     qmdp       argmax_a sum_g b(g) Q_g(t, s, a)   (Littman et al. 1995)
     lookahead  exact Bayesian branching over the next d (error signal, landing tile) pairs,
                QMDP values at the leaves
+    optimal    the exact Bayes-optimal policy (hallway/optimal.py; known, symmetric eps)
     ignore     samples a goal from the uniform prior every step (never uses the signals)
 """
 
@@ -42,8 +43,8 @@ class Planner:
         """Lookahead action values for a batch of beliefs B (..., G) -> (..., S, A)."""
         if t >= self.T:
             return np.zeros(B.shape[:-1] + (model.N_STATES, model.N_ACTIONS))
-        eps = self.eps
-        like_err = np.where(~self.person_best[:, t], 1 - eps, eps)  # P(e=1 | g, s, a): (G, S, A)
+        miss, fa = (self.eps if isinstance(self.eps, tuple) else (self.eps, self.eps))
+        like_err = np.where(~self.person_best[:, t], 1 - miss, fa)  # P(e=1 | g, s, a): (G, S, A)
         r = np.einsum("...g,gsa->...sa", B, model.R)
         cont = 0.0
         for like in (like_err, 1 - like_err):  # e = 1, e = 0
@@ -60,6 +61,8 @@ class Planner:
 
     # ---------------------------------------------------------------- policies
     def act(self, method, b, t, s, rng, g_true=None, depth=1):
+        if callable(method):  # a learned policy: method(b, t, s, rng) -> action index
+            return method(b, t, s, rng)
         if method == "oracle":
             return argmax_random(self.Q[g_true, t, s], rng)
         if method == "thompson":
@@ -69,6 +72,11 @@ class Planner:
             return argmax_random(b @ self.Q[:, t, s], rng)
         if method == "lookahead":
             return argmax_random(self._qvalues(t, b, depth)[s], rng)
+        if method == "optimal":
+            if getattr(self, "_optimal", None) is None:
+                from .optimal import BayesOptimal
+                self._optimal = BayesOptimal(self.P, self.T, self.person_best, self.eps)
+            return self._optimal.act(b, t, s, rng)
         if method == "ignore":
             g = int(rng.integers(model.N_STATES))
             return argmax_random(self.Q[g, t, s], rng)

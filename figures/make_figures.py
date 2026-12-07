@@ -64,6 +64,15 @@ def fig_regret():
         ax.set_title(f"({lab}) regret vs. T, ε = {eps}", fontsize=8, loc="left")
     for m in STYLE:
         band(axes[2], E, [r["eps_sweep"][str(e)][m] for e in E], "regret", m)
+    try:
+        ex = load("optimal.json")["exact"]
+        for ax, eps in zip(axes[:2], ("0.05", "0.3")):
+            pts = [(T, ex[f"{T}|{eps}"]["regret"]) for T in (5, 10, 20) if f"{T}|{eps}" in ex]
+            ax.plot(*zip(*pts), color=INK, marker="*", ms=7, ls="none", label="Bayes-optimal (exact)")
+        pts = [(e, ex[f"20|{e}"]["regret"]) for e in E if f"20|{e}" in ex]
+        axes[2].plot(*zip(*pts), color=INK, marker="*", ms=7, ls="none")
+    except FileNotFoundError:
+        pass
     axes[2].set_xlabel("signal flip rate ε")
     axes[2].set_title("(c) regret vs. ε, T = 20", fontsize=8, loc="left")
     for ax in axes:
@@ -98,22 +107,24 @@ def fig_drift():
 def fig_hand_mismatch():
     r = load("hand_mismatch.json")
     fig, ax = plt.subplots(figsize=(3.4, 2.2), constrained_layout=True)
-    w = 0.26
+    w = 0.2
     series = [("hand_free|0.05|measured|qmdp", BLUE, "free space", None),
-              ("hand_bar|0.05|assumed|qmdp", ORANGE, "bar, assumed model", None),
-              ("hand_bar|0.05|measured|qmdp", AQUA, "bar, measured model", "//")]
+              ("hand_bar|0.05|assumed|qmdp", ORANGE, "bar, angle, assumed model", None),
+              ("hand_bar|0.05|measured|qmdp", AQUA, "bar, angle, measured model", "//"),
+              ("hand_bar_force|0.05|measured|qmdp", YELLOW, "bar, force-aware", None)]
     for k, (key, col, lab, hatch) in enumerate(series):
         on = [100 * r[key]["by_goal"][str(g)]["on_goal"][0] for g in range(5)]
         ci = [100 * r[key]["by_goal"][str(g)]["on_goal"][1] for g in range(5)]
-        ax.bar([g + (k - 1) * w for g in range(5)], on, w - 0.03, yerr=ci, color=col, hatch=hatch,
+        ax.bar([g + (k - 1.5) * w for g in range(5)], on, w - 0.03, yerr=ci, color=col, hatch=hatch,
                edgecolor="white", linewidth=0, label=lab, error_kw=dict(lw=0.8, ecolor="#444"))
-    ax.text(4 + w / 2, 3, "0", ha="center", fontsize=6.5)
+    ax.text(4 - 0.5 * w, 3, "0", ha="center", fontsize=6)
+    ax.text(4 + 0.5 * w, 3, "0", ha="center", fontsize=6)
     ax.set_xticks(range(5), [f"{25 * g}%" for g in range(5)])
     ax.set_xlabel("person's goal grip")
     ax.set_ylabel("steps at goal grip (%)")
     ax.set_ylim(0, 100)
     ax.grid(axis="x", visible=False)
-    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=2, fontsize=6.5)
+    fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=2, fontsize=6)
     fig.savefig(os.path.join(OUT, "hand_mismatch.pdf"))
     plt.close(fig)
 
@@ -141,6 +152,29 @@ def fig_stuck():
     plt.close(fig)
 
 
+def fig_rl():
+    r = load("rl.json")
+    core = load("core.json")["T_sweep"]["0.3"]
+    ex = load("optimal.json")["exact"]
+    fig, axes = plt.subplots(1, 2, figsize=(3.45, 2.0), constrained_layout=True)
+    for ax, key, T, title in ((axes[0], "tabular_T10", 10, "(a) tabular, T = 10"),
+                              (axes[1], "linear_T20", 20, "(b) linear features, T = 20")):
+        c = r[key]
+        xs, ys, ci = [p["episodes"] for p in c], [p["regret"][0] for p in c], [p["regret"][1] for p in c]
+        ax.errorbar(xs, ys, yerr=ci, color=INK, marker="o", ms=3.5, lw=1.4, capsize=2, label="Q-learning")
+        refs = [("thompson", BLUE, "Thompson"), ("qmdp", ORANGE, "QMDP"), ("lookahead2", AQUA, "2-step lookahead")]
+        for m, col, lab in refs:
+            ax.axhline(core[str(T)][m]["regret"][0], color=col, lw=1.1, ls="--", label=lab)
+        ax.axhline(ex[f"{T}|0.3"]["regret"], color=INK, lw=1.1, ls=":", label="Bayes-optimal")
+        ax.set_xscale("log")
+        ax.set_xlabel("training episodes")
+        ax.set_title(title, fontsize=7.5, loc="left")
+    axes[0].set_ylabel("regret, ε = 0.3")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=3, fontsize=6)
+    fig.savefig(os.path.join(OUT, "rl.pdf"))
+    plt.close(fig)
+
+
 def fig_filmstrip(tag, steps, path, crop=(100, 20, 400, 370)):
     """A row of MuJoCo stills from a recorded closed-loop game, captioned with grip and belief."""
     r = load(f"{tag}.json")
@@ -155,13 +189,15 @@ def fig_filmstrip(tag, steps, path, crop=(100, 20, 400, 370)):
         blocked = st is not None and max(0, min(4, st["tile"] + st["action"])) != st["landed"]
         head = f"t = {k}" + (f": {act}" if act else ": start")
         ax.set_title(head + (" (blocked)" if blocked else "") +
-                     f"\ngrip {25 * r['tiles'][k]}%,  b(goal) = {r['beliefs'][k][g]:.2f}", fontsize=6.5, color=INK)
+                     f"\ngrip {25 * r['tiles'][k]}%,  b(goal) = {r['beliefs'][k][g]:.2f}"
+                     + (f"\ntouch force {st['touch_force']:.0f} N" if st is not None and r.get("readout") == "force" else ""),
+                     fontsize=6.5, color=INK)
     fig.savefig(path, dpi=300)
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    for f in (fig_regret, fig_drift, fig_hand_mismatch, fig_stuck):
+    for f in (fig_regret, fig_drift, fig_hand_mismatch, fig_stuck, fig_rl):
         try:
             f()
             print("drew", f.__name__)
@@ -169,4 +205,6 @@ if __name__ == "__main__":
             print("skipped", f.__name__, "(missing", os.path.basename(e.filename) + ")")
     fig_filmstrip("hand_bar_goal100", [0, 2, 4, 9, 20], os.path.join(OUT, "filmstrip_bar.pdf"))
     fig_filmstrip("hand_free_goal75", [0, 2, 4, 6, 20], os.path.join(OUT, "filmstrip_free.pdf"))
+    if os.path.exists(os.path.join(RES, "hand_bar_goal100_force.json")):
+        fig_filmstrip("hand_bar_goal100_force", [0, 4, 5, 8, 20], os.path.join(OUT, "filmstrip_bar_force.pdf"))
     print("drew filmstrips")

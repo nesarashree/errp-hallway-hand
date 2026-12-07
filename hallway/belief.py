@@ -17,20 +17,33 @@ from . import model
 EPS_GRID = np.array([0.05, 0.1, 0.2, 0.3, 0.4])
 
 
+def split_eps(eps):
+    """eps is a symmetric flip rate, or a pair (miss rate, false-alarm rate)."""
+    if isinstance(eps, tuple):
+        return float(eps[0]), float(eps[1])
+    return float(eps), float(eps)
+
+
 def person_error(best, g, t, s, ai, eps, u):
-    """The person's signal. u ~ Uniform(0, 1) decides the flip (passed in for common random numbers)."""
+    """
+    The person's signal. A wrong action is missed with probability eps_miss; a right action
+    draws a false alarm with probability eps_fa. u ~ Uniform(0, 1) (common random numbers).
+    """
+    miss, fa = split_eps(eps)
     error = not best[g, t, s, ai]
-    return (not error) if u < eps else error
+    return (u >= miss) if error else (u < fa)
 
 
 def likelihood(best, t, s, ai, error, eps):
-    """P(e | s, a, g, eps) for every goal g (eps may be a scalar or an array -> shape (G, len(eps)))."""
+    """P(e | s, a, g, eps) for every goal g. eps: scalar, (miss, fa) pair, or an array of
+    symmetric rates for the joint filter (-> shape (G, len(eps)))."""
     predicts_error = ~best[:, t, s, ai]  # (G,)
-    match = predicts_error == bool(error)
-    eps = np.asarray(eps, dtype=float)
-    if eps.ndim == 0:
-        return np.where(match, 1 - eps, eps)
-    return np.where(match[:, None], 1 - eps[None, :], eps[None, :])
+    if isinstance(eps, np.ndarray):
+        match = predicts_error == bool(error)
+        return np.where(match[:, None], 1 - eps[None, :], eps[None, :])
+    miss, fa = split_eps(eps)
+    p_err = np.where(predicts_error, 1 - miss, fa)
+    return p_err if error else 1 - p_err
 
 
 def update(b, best, t, s, ai, error, eps):

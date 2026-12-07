@@ -19,11 +19,11 @@ from .policies import Planner, argmax_random
 @dataclass
 class Setup:
     T: int = 20
-    eps: float = 0.05                 # true flip rate of the person's signals
+    eps: object = 0.05                # true flip rate, or (miss rate, false-alarm rate)
     world_P: np.ndarray = None        # true dynamics (default: nominal)
     planner_P: np.ndarray = None      # dynamics the machine plans with (default: world_P)
     filter: str = "known"             # "known", "assumed" (uses eps_assumed) or "joint" (EPS_GRID)
-    eps_assumed: float = 0.05
+    eps_assumed: object = 0.05
     rho: float = 0.0                  # true per-step probability that the goal moves
     drift_aware: bool = False         # machine adds a prediction step with rho_model
     rho_model: float = None

@@ -1,0 +1,606 @@
+{
+ "10|0.1": {
+  "decisions": 20000,
+  "kinds": {
+   "qmdp STAY / optimal LEFT": 540,
+   "qmdp STAY / optimal RIGHT": 98,
+   "qmdp LEFT / optimal STAY": 60,
+   "qmdp RIGHT / optimal LEFT": 58,
+   "qmdp LEFT / optimal RIGHT": 54,
+   "qmdp RIGHT / optimal STAY": 43
+  },
+  "examples": [
+   {
+    "t": 3,
+    "s": 0,
+    "belief": [
+     0.429,
+     0.048,
+     0.429,
+     0.048,
+     0.048
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     43.35,
+     38.51,
+     39.32
+    ]
+   },
+   {
+    "t": 0,
+    "s": 2,
+    "belief": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     54.43,
+     53.99,
+     54.43
+    ]
+   },
+   {
+    "t": 5,
+    "s": 0,
+    "belief": [
+     0.331,
+     0.331,
+     0.331,
+     0.004,
+     0.004
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     25.12,
+     19.91,
+     24.24
+    ]
+   },
+   {
+    "t": 0,
+    "s": 2,
+    "belief": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     54.43,
+     53.99,
+     54.43
+    ]
+   },
+   {
+    "t": 0,
+    "s": 2,
+    "belief": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     54.43,
+     53.99,
+     54.43
+    ]
+   },
+   {
+    "t": 0,
+    "s": 2,
+    "belief": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     54.43,
+     53.99,
+     54.43
+    ]
+   }
+  ],
+  "thompson": {
+   "agree": 0.838576262511632,
+   "loss_per_decision": 0.9170317664123111,
+   "loss_per_game": 9.170317664123111,
+   "loss_when_wrong": 0.9170317664123111
+  },
+  "qmdp": {
+   "agree": 0.95675,
+   "loss_per_decision": 0.045529475017537825,
+   "loss_per_game": 0.4552947501753783,
+   "loss_when_wrong": 1.0383004565002925
+  },
+  "lookahead1": {
+   "agree": 0.90205,
+   "loss_per_decision": 0.11155793714451755,
+   "loss_per_game": 1.1155793714451754,
+   "loss_when_wrong": 1.13892738279242
+  },
+  "lookahead2": {
+   "agree": 0.93755,
+   "loss_per_decision": 0.02044848068255742,
+   "loss_per_game": 0.20448480682557416,
+   "loss_when_wrong": 0.32743764103374573
+  }
+ },
+ "10|0.3": {
+  "decisions": 20000,
+  "kinds": {
+   "qmdp STAY / optimal LEFT": 1043,
+   "qmdp STAY / optimal RIGHT": 658,
+   "qmdp LEFT / optimal RIGHT": 277,
+   "qmdp RIGHT / optimal LEFT": 275,
+   "qmdp RIGHT / optimal STAY": 260,
+   "qmdp LEFT / optimal STAY": 254
+  },
+  "examples": [
+   {
+    "t": 1,
+    "s": 3,
+    "belief": [
+     0.158,
+     0.158,
+     0.158,
+     0.158,
+     0.368
+    ],
+    "map_goal": 4,
+    "qmdp": "STAY",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     26.59,
+     28.64,
+     30.55
+    ]
+   },
+   {
+    "t": 3,
+    "s": 4,
+    "belief": [
+     0.158,
+     0.158,
+     0.158,
+     0.158,
+     0.368
+    ],
+    "map_goal": 4,
+    "qmdp": "STAY",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     19.39,
+     23.53,
+     24.8
+    ]
+   },
+   {
+    "t": 4,
+    "s": 4,
+    "belief": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "map_goal": 0,
+    "qmdp": "LEFT",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     12.26,
+     11.12,
+     12.87
+    ]
+   },
+   {
+    "t": 5,
+    "s": 4,
+    "belief": [
+     0.158,
+     0.158,
+     0.158,
+     0.158,
+     0.368
+    ],
+    "map_goal": 4,
+    "qmdp": "STAY",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     11.12,
+     15.82,
+     16.64
+    ]
+   },
+   {
+    "t": 6,
+    "s": 4,
+    "belief": [
+     0.2,
+     0.2,
+     0.2,
+     0.2,
+     0.2
+    ],
+    "map_goal": 0,
+    "qmdp": "LEFT",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     6.18,
+     6.11,
+     7.19
+    ]
+   },
+   {
+    "t": 2,
+    "s": 2,
+    "belief": [
+     0.158,
+     0.158,
+     0.158,
+     0.368,
+     0.158
+    ],
+    "map_goal": 3,
+    "qmdp": "STAY",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     20.44,
+     23.3,
+     25.24
+    ]
+   }
+  ],
+  "thompson": {
+   "agree": 0.5638050977466439,
+   "loss_per_decision": 1.9294385965858496,
+   "loss_per_game": 19.294385965858496,
+   "loss_when_wrong": 1.9294385965858496
+  },
+  "qmdp": {
+   "agree": 0.86015,
+   "loss_per_decision": 0.230174030016295,
+   "loss_per_game": 2.30174030016295,
+   "loss_when_wrong": 1.6283978069776794
+  },
+  "lookahead1": {
+   "agree": 0.91355,
+   "loss_per_decision": 0.04065170713521056,
+   "loss_per_game": 0.40651707135210563,
+   "loss_when_wrong": 0.4702337436114582
+  },
+  "lookahead2": {
+   "agree": 0.889,
+   "loss_per_decision": 0.04384093938537701,
+   "loss_per_game": 0.4384093938537701,
+   "loss_when_wrong": 0.39496341788627937
+  }
+ },
+ "20|0.2": {
+  "decisions": 40000,
+  "kinds": {
+   "qmdp STAY / optimal LEFT": 1415,
+   "qmdp STAY / optimal RIGHT": 884,
+   "qmdp LEFT / optimal STAY": 176,
+   "qmdp RIGHT / optimal STAY": 172,
+   "qmdp RIGHT / optimal LEFT": 164,
+   "qmdp LEFT / optimal RIGHT": 159
+  },
+  "examples": [
+   {
+    "t": 1,
+    "s": 2,
+    "belief": [
+     0.286,
+     0.286,
+     0.286,
+     0.071,
+     0.071
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     127.8,
+     127.47,
+     115.41
+    ]
+   },
+   {
+    "t": 6,
+    "s": 2,
+    "belief": [
+     0.005,
+     0.077,
+     0.306,
+     0.306,
+     0.306
+    ],
+    "map_goal": 2,
+    "qmdp": "STAY",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     73.54,
+     88.09,
+     88.32
+    ]
+   },
+   {
+    "t": 2,
+    "s": 2,
+    "belief": [
+     0.302,
+     0.302,
+     0.302,
+     0.075,
+     0.019
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     122.58,
+     122.28,
+     108.01
+    ]
+   },
+   {
+    "t": 5,
+    "s": 1,
+    "belief": [
+     0.39,
+     0.098,
+     0.39,
+     0.098,
+     0.024
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     97.02,
+     91.04,
+     96.69
+    ]
+   },
+   {
+    "t": 2,
+    "s": 2,
+    "belief": [
+     0.019,
+     0.075,
+     0.302,
+     0.302,
+     0.302
+    ],
+    "map_goal": 2,
+    "qmdp": "STAY",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     108.01,
+     122.28,
+     122.58
+    ]
+   },
+   {
+    "t": 2,
+    "s": 2,
+    "belief": [
+     0.302,
+     0.302,
+     0.302,
+     0.075,
+     0.019
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     122.58,
+     122.28,
+     108.01
+    ]
+   }
+  ],
+  "thompson": {
+   "agree": 0.8309514508626238,
+   "loss_per_decision": 1.1269980983079717,
+   "loss_per_game": 22.539961966159435,
+   "loss_when_wrong": 1.1270262739648207
+  },
+  "qmdp": {
+   "agree": 0.9256375,
+   "loss_per_decision": 0.07917350931747925,
+   "loss_per_game": 1.5834701863495853,
+   "loss_when_wrong": 1.0630884097681002
+  },
+  "lookahead1": {
+   "agree": 0.917275,
+   "loss_per_decision": 0.13092408165882383,
+   "loss_per_game": 2.618481633176476,
+   "loss_when_wrong": 1.5826422684656856
+  },
+  "lookahead2": {
+   "agree": 0.9194,
+   "loss_per_decision": 0.09907098143296386,
+   "loss_per_game": 1.9814196286592773,
+   "loss_when_wrong": 1.2291685041310654
+  }
+ },
+ "20|0.3": {
+  "decisions": 40000,
+  "kinds": {
+   "qmdp STAY / optimal LEFT": 2632,
+   "qmdp STAY / optimal RIGHT": 1934,
+   "qmdp RIGHT / optimal LEFT": 413,
+   "qmdp LEFT / optimal RIGHT": 385,
+   "qmdp RIGHT / optimal STAY": 96,
+   "qmdp LEFT / optimal STAY": 84
+  },
+  "examples": [
+   {
+    "t": 1,
+    "s": 2,
+    "belief": [
+     0.259,
+     0.259,
+     0.259,
+     0.111,
+     0.111
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     92.98,
+     92.86,
+     84.68
+    ]
+   },
+   {
+    "t": 9,
+    "s": 3,
+    "belief": [
+     0.018,
+     0.1,
+     0.1,
+     0.234,
+     0.547
+    ],
+    "map_goal": 4,
+    "qmdp": "STAY",
+    "optimal": "RIGHT",
+    "Q_opt": [
+     47.85,
+     57.25,
+     59.87
+    ]
+   },
+   {
+    "t": 2,
+    "s": 2,
+    "belief": [
+     0.277,
+     0.277,
+     0.277,
+     0.119,
+     0.051
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     90.31,
+     90.29,
+     79.96
+    ]
+   },
+   {
+    "t": 5,
+    "s": 1,
+    "belief": [
+     0.329,
+     0.141,
+     0.329,
+     0.141,
+     0.06
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     69.23,
+     65.75,
+     69.08
+    ]
+   },
+   {
+    "t": 9,
+    "s": 0,
+    "belief": [
+     0.329,
+     0.141,
+     0.329,
+     0.141,
+     0.06
+    ],
+    "map_goal": 0,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     46.58,
+     43.14,
+     43.98
+    ]
+   },
+   {
+    "t": 2,
+    "s": 2,
+    "belief": [
+     0.158,
+     0.368,
+     0.158,
+     0.158,
+     0.158
+    ],
+    "map_goal": 1,
+    "qmdp": "STAY",
+    "optimal": "LEFT",
+    "Q_opt": [
+     85.19,
+     82.35,
+     80.13
+    ]
+   }
+  ],
+  "thompson": {
+   "agree": 0.6788968531859784,
+   "loss_per_decision": 1.9634225224017872,
+   "loss_per_game": 39.26845044803574,
+   "loss_when_wrong": 1.9634225224017872
+  },
+  "qmdp": {
+   "agree": 0.8611375,
+   "loss_per_decision": 0.24213919158731123,
+   "loss_per_game": 4.842783831746225,
+   "loss_when_wrong": 1.7404434256051122
+  },
+  "lookahead1": {
+   "agree": 0.902525,
+   "loss_per_decision": 0.09611919253745539,
+   "loss_per_game": 1.9223838507491078,
+   "loss_when_wrong": 0.9860907159523508
+  },
+  "lookahead2": {
+   "agree": 0.876225,
+   "loss_per_decision": 0.12741572178855276,
+   "loss_per_game": 2.548314435771055,
+   "loss_when_wrong": 1.029414031820261
+  }
+ }
+}

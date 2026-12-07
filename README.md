@@ -59,6 +59,7 @@ hallway/            the POMDP and the machine
   game.py           one game / many games with common random numbers
 experiments/
   run_experiments.py  every hallway number in the paper -> results/*.json
+  policy_analysis.py  where each policy departs from the exact optimum -> results/policy_analysis.json
   rl.py             Q-learning (tabular on counts, linear belief features) -> results/rl.json
 hand/               the MuJoCo Ability Hand in the loop
   hand_sim.py       grip levels <-> joint angles, angle or force-aware readout, closed-loop game
@@ -81,6 +82,7 @@ python3 tests/test_hallway.py                 # sanity checks
 python3 experiments/run_experiments.py        # all hallway experiments, ~20 min -> results/
 python3 experiments/run_experiments.py optimal  # just one: optimal | noise | asym | core | eps | drift | hand
 python3 experiments/rl.py                     # Q-learning, ~3 min -> results/rl.json
+python3 experiments/policy_analysis.py        # policies scored against the exact optimum, ~5 min
 python3 hand/measure_transitions.py           # hand transition tables -> data/
 python3 hand/closed_loop_eval.py              # closed-loop MuJoCo games -> results/
 python3 hand/record.py --scene free --goal 3  # media/hand_free_goal75.gif + frames

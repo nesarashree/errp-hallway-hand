@@ -2,7 +2,7 @@
 Run every experiment in the paper and save the numbers to results/*.json.
 
     python3 experiments/run_experiments.py            # everything (a few minutes)
-    python3 experiments/run_experiments.py core       # just one: optimal | asym | core | eps | drift | hand
+    python3 experiments/run_experiments.py core       # just one: optimal | noise | asym | core | eps | drift | hand
 
 All experiments use 2000 games per setting with common random numbers (seed 0).
 """
@@ -149,7 +149,35 @@ def optimal():
     save(out, "optimal.json")
 
 
-EXPERIMENTS = {"optimal": optimal, "asym": asymmetric, "core": core, "eps": unknown_eps, "drift": drift, "hand": hand}
+def high_noise():
+    """H2 near uninformative signals: eps up to 0.45 at T = 20 (exact optimum + policies),
+    plus the time until the belief on the true goal first reaches 0.9 (games where it never
+    does are excluded from steps_to_09 and counted in reached_09)."""
+    import numpy as np
+    from hallway.optimal import BayesOptimal
+    out = {"exact": {}, "policies": {}}
+    P = model.nominal_dynamics()
+    Q, V = model.solve(P, 20)
+    best = model.best_mask(Q)
+    for eps in (0.4, 0.45):
+        t = time.time()
+        o = BayesOptimal(P, 20, best, eps)
+        v_opt = float(np.mean([o.value(0, s, (0,) * 5) for s in model.STATES]))
+        out["exact"][str(eps)] = {"regret": float(V[:, 0, :].mean()) - v_opt, "belief_states": len(o.memo),
+                                  "solve_seconds": time.time() - t}
+        print(f"  exact T=20 eps={eps}: regret {out['exact'][str(eps)]['regret']:.2f}", flush=True)
+        del o
+    for eps in (0.05, 0.1, 0.2, 0.3, 0.4, 0.45):
+        out["policies"][str(eps)] = {}
+        for m, d in METHODS:
+            r = game.run(game.Setup(T=20, eps=eps, depth=d), m, N)
+            out["policies"][str(eps)][name(m, d)] = r
+            print(f"  eps={eps} {name(m, d):10s} regret {r['regret'][0]:6.1f}  reach0.9 {r['reached_09'][0]:.2f} "
+                  f"steps {r['steps_to_09'][0]:.1f}", flush=True)
+    save(out, "high_noise.json")
+
+
+EXPERIMENTS = {"optimal": optimal, "noise": high_noise, "asym": asymmetric, "core": core, "eps": unknown_eps, "drift": drift, "hand": hand}
 
 if __name__ == "__main__":
     for key in (sys.argv[1:] or EXPERIMENTS):

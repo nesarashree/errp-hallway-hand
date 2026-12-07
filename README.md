@@ -79,7 +79,7 @@ Python 3.10+.
 pip install -r requirements.txt
 python3 tests/test_hallway.py                 # sanity checks
 python3 experiments/run_experiments.py        # all hallway experiments, ~20 min -> results/
-python3 experiments/run_experiments.py optimal  # just one: optimal | asym | core | eps | drift | hand
+python3 experiments/run_experiments.py optimal  # just one: optimal | noise | asym | core | eps | drift | hand
 python3 experiments/rl.py                     # Q-learning, ~3 min -> results/rl.json
 python3 hand/measure_transitions.py           # hand transition tables -> data/
 python3 hand/closed_loop_eval.py              # closed-loop MuJoCo games -> results/

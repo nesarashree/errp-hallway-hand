@@ -62,13 +62,17 @@ def fig_regret():
         ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
         ax.set_xlabel("horizon T")
         ax.set_title(f"({lab}) regret vs. T, ε = {eps}", fontsize=8, loc="left")
+    hn = load("high_noise.json")
+    E = [0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.45]
+    sweep = {e: (hn["policies"].get(str(e)) or r["eps_sweep"][str(e)]) for e in E}
     for m in STYLE:
-        band(axes[2], E, [r["eps_sweep"][str(e)][m] for e in E], "regret", m)
+        band(axes[2], E, [sweep[e][m] for e in E], "regret", m)
     try:
         ex = load("optimal.json")["exact"]
         for ax, eps in zip(axes[:2], ("0.05", "0.3")):
             pts = [(T, ex[f"{T}|{eps}"]["regret"]) for T in (5, 10, 20) if f"{T}|{eps}" in ex]
             ax.plot(*zip(*pts), color=INK, marker="*", ms=7, ls="none", label="Bayes-optimal (exact)")
+        ex.update({f"20|{e}": v for e, v in hn["exact"].items()})
         pts = [(e, ex[f"20|{e}"]["regret"]) for e in E if f"20|{e}" in ex]
         axes[2].plot(*zip(*pts), color=INK, marker="*", ms=7, ls="none")
     except FileNotFoundError:

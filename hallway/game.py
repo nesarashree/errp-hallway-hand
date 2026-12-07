@@ -63,6 +63,7 @@ def play(setup, method, i, seed=0):
         filt_eps = setup.eps if setup.filter == "known" else setup.eps_assumed
 
     ret, on_goal, tracked = 0.0, 0, 0
+    first_09 = None  # first step after which the belief on the true goal is >= 0.9
     for t in range(T):
         bg = bl.goal_marginal(b)
         if method == "oracle":
@@ -78,6 +79,8 @@ def play(setup, method, i, seed=0):
             b = (setup.D.T @ b) if b.ndim == 1 else setup.D.T @ b
         on_goal += s_next == g
         tracked += int(np.argmax(bl.goal_marginal(b))) == g
+        if first_09 is None and bl.goal_marginal(b)[g] >= 0.9:
+            first_09 = t + 1
         s = s_next
         if setup.rho > 0:  # the goal may move before the next step
             g = int(np.searchsorted(np.cumsum(D_true[g]), u_drift[t], side="right"))
@@ -92,6 +95,8 @@ def play(setup, method, i, seed=0):
         "on_goal": on_goal / T,
         "final_err": 25.0 * abs(s - g),
         "tracking": tracked / T,
+        "reached_09": float(first_09 is not None),
+        "steps_to_09": float(first_09) if first_09 is not None else float("nan"),
     }
     if setup.filter == "joint":
         out["eps_mean"] = float(b.sum(axis=0) @ bl.EPS_GRID)
@@ -100,7 +105,8 @@ def play(setup, method, i, seed=0):
 
 def mean_ci(xs):
     xs = np.asarray(xs, dtype=float)
-    if np.isnan(xs).all():
+    xs = xs[~np.isnan(xs)] if not np.isnan(xs).all() else xs
+    if np.isnan(xs).all() or len(xs) < 2:
         return [float("nan"), float("nan")]
     return [float(xs.mean()), float(1.96 * xs.std(ddof=1) / math.sqrt(len(xs)))]
 

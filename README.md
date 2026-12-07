@@ -3,11 +3,11 @@
 AA228/CS238 (Decision Making under Uncertainty, Stanford) final project by Nesara Shree.
 
 A prosthetic hand must choose a grip for a user whose intended grip is never stated. Its only
-feedback is a noisy error-related potential (ErrP) when it does something unwanted. We model this
+feedback is a noisy error-related potential (ErrP) when it does something unwanted. I model this
 as a POMDP on a 5-level "hallway" (the hidden state is the user's goal grip; each error signal is
 flipped with probability ε). A count-based sufficient statistic of the belief gives the **exact
-Bayes-optimal policy** (T ≤ 20), against which we measure Thompson sampling, QMDP, belief-state
-lookahead and Q-learning. We test robustness to published asymmetric ErrP decoding rates, an unknown ε
+Bayes-optimal policy** (T ≤ 20), against which I measure Thompson sampling, QMDP, belief-state
+lookahead and Q-learning. I test robustness to published asymmetric ErrP decoding rates, an unknown ε
 and a drifting goal, and run the machine on a MuJoCo model of the PSYONIC Ability Hand, where a
 blocking object exposes a failure of action-based feedback that touch sensing fixes.
 
@@ -69,7 +69,7 @@ hand/               the MuJoCo Ability Hand in the loop
 figures/make_figures.py   the paper's figures (PDF) from results/, written to paper/figures/
 prototype/          the original thesis prototype (hallway_dp.py, hallway_BCR.py, visualizer)
 tests/              sanity checks (model matches the prototype, filters, lookahead bound)
-third_party/psyonic/  the parts of PSYONIC's Ability Hand API and MuJoCo model we use (MIT)
+third_party/psyonic/  the parts of PSYONIC's Ability Hand API and MuJoCo model I use (MIT)
 ```
 
 ## Reproduce

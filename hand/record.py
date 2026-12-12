@@ -1,7 +1,5 @@
-"""
-Record a closed-loop game on the simulated hand as a GIF (hand on the left, the machine's
-belief on the right), plus still frames at every step for the paper's filmstrip figure and
-a JSON log of the game.
+"""records a closed loop game on the sim hand as a gif (hand left, belief right), plus a still
+per step for the filmstrip figure and a json log.
 
     python3 hand/record.py --scene free --goal 3            # media/hand_free_goal75.gif
     python3 hand/record.py --scene bar  --goal 4            # media/hand_bar_goal100.gif
@@ -32,7 +30,7 @@ F_TITLE, F_BODY, F_SMALL = font(15), font(13), font(11)
 
 
 def panel(game, k):
-    """The belief bar chart and step caption for step k."""
+    """belief bar chart + caption for step k."""
     img = Image.new("RGB", (PANEL, H), (250, 250, 250))
     d = ImageDraw.Draw(img)
     b = game.beliefs[k]
@@ -122,7 +120,7 @@ def main():
         sim.close()
 
     gif = os.path.join(media, f"{tag}.gif")
-    imageio.mimsave(gif, frames[::2], duration=2000 / FPS, loop=0)  # every 2nd frame keeps the file small
+    imageio.mimsave(gif, frames[::2], duration=2000 / FPS, loop=0)  # every 2nd frame so the file stays small
     log = {"readout": args.readout, "scene": args.scene, "goal": args.goal, "method": args.method, "seed": args.seed, "eps": args.eps,
            "tiles": game.tiles, "beliefs": [b.tolist() for b in game.beliefs], "steps": game.steps}
     with open(os.path.join(ROOT, "results", f"{tag}.json"), "w") as f:

@@ -1,16 +1,7 @@
-"""
-Can reinforcement learning discover the information-gathering policy from experience alone?
-
-The machine never sees reward in deployment, but it can be trained in simulation (a model of
-the person + hallway), where episodes do return reward. We train two Q-learners on the belief
-MDP, eps = 0.3, and evaluate their greedy policies with the same 2000 common-random-number
-games as every other method:
-
-  tabular   Q(t, s, m): m = contradiction counts, the exact sufficient statistic of the
-            belief (hallway/optimal.py), so Q-learning can in principle reach the optimum.
-            T = 10, where the exact optimum is known.
-  linear    Q(t, s, b, a) = w[t,s,a] . phi(b), phi = [1, b, b_i b_j]: semi-gradient Q-learning
-            with a fixed feature map, T = 20.
+"""can plain RL learn the info-gathering policy from experience? no reward at deployment, but in
+sim (person model + hallway) there is, so train two Q-learners on the belief MDP at eps=0.3:
+tabular Q(t, s, m) on contradiction counts m (exact sufficient stat, so it can reach optimal), T=10;
+linear Q = w[t,s,a] . phi(b), phi = [1, b, b_i b_j], semi-gradient, T=20. eval on the usual 2000 games.
 
     python3 experiments/rl.py        # -> results/rl.json
 """
@@ -33,14 +24,14 @@ N_EVAL = 2000
 
 
 class Sim:
-    """Training episodes: random goal and start, nominal slips, the person's noisy signals."""
+    """training sim: random goal + start, nominal slips, noisy person signals."""
 
     def __init__(self, T, eps, seed):
         self.T, self.eps = T, eps
         self.P = model.nominal_dynamics()
         self.cumP = np.cumsum(self.P, axis=-1)
         self.best = model.best_mask(model.solve(self.P, T)[0])
-        self.pe = (~self.best).tolist()  # pe[g][t][s][a]: goal g predicts an error
+        self.pe = (~self.best).tolist()  # pe[g][t][s][a]: goal g says this is an error
         self.R = model.R.tolist()
         self.rng = np.random.default_rng(seed)
 
@@ -64,10 +55,9 @@ def epsilon_greedy(q, explore, rng):
     return int(rng.choice([i for i, x in enumerate(q) if x >= top - 1e-9]))
 
 
-# ----------------------------------------------------------------- tabular on counts
 def train_tabular(T, episodes, checkpoints, seed=0):
     sim = Sim(T, EPS, seed)
-    helper = BayesOptimal(sim.P, T, sim.best, EPS)  # only for count normalisation
+    helper = BayesOptimal(sim.P, T, sim.best, EPS)  # just used to normalize counts
     Q, N = {}, {}
     curve = []
     t0 = time.time()
@@ -97,7 +87,6 @@ def train_tabular(T, episodes, checkpoints, seed=0):
     return curve
 
 
-# ----------------------------------------------------------------- linear features
 def features(b):
     return np.concatenate(([1.0], b, np.outer(b, b)[np.triu_indices(5)]))
 

@@ -1,9 +1,9 @@
 """
-One game and many games, with common random numbers.
+running games, with common random numbers.
 
-Every game i draws its goal, start tile, goal drift, slips and signal flips from a world
-random stream seeded by (seed, i), so every method faces exactly the same world noise.
-The method's own randomness (Thompson samples, tie-breaking) uses a separate stream.
+game i pulls goal, start tile, drift, slips and flips from a world rng seeded by (seed, i),
+so every method sees the exact same world noise. the method's own randomness (thompson
+samples, tie breaks) comes from a separate rng so it doesnt mess that up.
 """
 
 import math
@@ -19,13 +19,13 @@ from .policies import Planner, argmax_random
 @dataclass
 class Setup:
     T: int = 20
-    eps: object = 0.05                # true flip rate, or (miss rate, false-alarm rate)
-    world_P: np.ndarray = None        # true dynamics (default: nominal)
-    planner_P: np.ndarray = None      # dynamics the machine plans with (default: world_P)
-    filter: str = "known"             # "known", "assumed" (uses eps_assumed) or "joint" (EPS_GRID)
+    eps: object = 0.05                # true flip rate, or (miss, false alarm)
+    world_P: np.ndarray = None        # true dynamics, defaults to nominal
+    planner_P: np.ndarray = None      # what the machine plans with, defaults to world_P
+    filter: str = "known"             # "known", "assumed" (eps_assumed) or "joint" (EPS_GRID)
     eps_assumed: object = 0.05
-    rho: float = 0.0                  # true per-step probability that the goal moves
-    drift_aware: bool = False         # machine adds a prediction step with rho_model
+    rho: float = 0.0                  # true chance per step that the goal moves
+    drift_aware: bool = False         # machine does a predict step with rho_model
     rho_model: float = None
     depth: int = 1                    # lookahead depth
     _cache: dict = field(default_factory=dict, repr=False)
@@ -37,7 +37,7 @@ class Setup:
             self.planner_P = self.world_P
         if self.rho_model is None:
             self.rho_model = self.rho
-        # the person judges intended moves with the nominal model (as in the thesis prototype)
+        # person judges moves w/ the nominal model, same as the thesis prototype
         self.person_best = model.best_mask(model.solve(model.nominal_dynamics(), self.T)[0])
         self.oracle_Q, self.oracle_V = model.solve(self.world_P, self.T)
         plan_eps = {"known": self.eps, "assumed": self.eps_assumed, "joint": float(bl.EPS_GRID.mean())}[self.filter]
@@ -63,7 +63,7 @@ def play(setup, method, i, seed=0):
         filt_eps = setup.eps if setup.filter == "known" else setup.eps_assumed
 
     ret, on_goal, tracked = 0.0, 0, 0
-    first_09 = None  # first step after which the belief on the true goal is >= 0.9
+    first_09 = None  # first step where belief on true goal hits 0.9
     for t in range(T):
         bg = bl.goal_marginal(b)
         if method == "oracle":
@@ -82,7 +82,7 @@ def play(setup, method, i, seed=0):
         if first_09 is None and bl.goal_marginal(b)[g] >= 0.9:
             first_09 = t + 1
         s = s_next
-        if setup.rho > 0:  # the goal may move before the next step
+        if setup.rho > 0:  # goal might move before next step
             g = int(np.searchsorted(np.cumsum(D_true[g]), u_drift[t], side="right"))
             g = min(g, G - 1)
 

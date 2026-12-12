@@ -1,15 +1,12 @@
 """
-The machine's action rules. Each takes the goal belief b (shape (G,)), stage t and tile s,
-and returns an action index into model.ACTIONS. Ties are broken uniformly at random.
-
-    oracle     knows the goal, plays one of its optimal actions (regret baseline)
-    thompson   samples a goal from b, plays that goal's optimal action
-               (Bayesian control rule, Ortega & Braun 2010)
-    qmdp       argmax_a sum_g b(g) Q_g(t, s, a)   (Littman et al. 1995)
-    lookahead  exact Bayesian branching over the next d (error signal, landing tile) pairs,
-               QMDP values at the leaves
-    optimal    the exact Bayes-optimal policy (hallway/optimal.py; known, symmetric eps)
-    ignore     samples a goal from the uniform prior every step (never uses the signals)
+the machine's policies. each takes belief b (G,), stage t, tile s and returns an action
+index into model.ACTIONS, ties broken randomly.
+    oracle     knows the goal (regret baseline)
+    thompson   sample goal from b, play its best action (bayesian control rule, Ortega & Braun 2010)
+    qmdp       argmax_a sum_g b(g) Q_g(t, s, a) (Littman et al. 1995)
+    lookahead  exact branching over next d (signal, tile) pairs, QMDP at the leaves
+    optimal    exact bayes-optimal, see optimal.py (known symmetric eps only)
+    ignore     random goal from uniform prior every step, never looks at signals
 """
 
 import numpy as np
@@ -23,24 +20,23 @@ def argmax_random(values, rng, tol=1e-9):
 
 
 class Planner:
-    """What the machine believes about the world: dynamics P, action values Q, the person model."""
+    """what the machine thinks the world is: dynamics P, values Q, and the person model."""
 
     def __init__(self, P, T, person_best, eps):
         self.P, self.T = P, T
         self.Q, _ = model.solve(P, T)
         self.best = model.best_mask(self.Q)
-        self.person_best = person_best  # how the machine predicts the person's signals
+        self.person_best = person_best  # used to predict the person's signals
         self.eps = eps
 
-    # ---------------------------------------------------------------- lookahead
     def _leaf(self, t, B):
-        """QMDP value of every tile for a batch of beliefs B (..., G) -> (..., S)."""
+        """QMDP value of each tile for a batch of beliefs, (..., G) -> (..., S)."""
         if t >= self.T:
             return np.zeros(B.shape[:-1] + (model.N_STATES,))
         return np.einsum("...g,gsa->...sa", B, self.Q[:, t]).max(axis=-1)
 
     def _qvalues(self, t, B, depth):
-        """Lookahead action values for a batch of beliefs B (..., G) -> (..., S, A)."""
+        """lookahead values for a batch of beliefs, (..., G) -> (..., S, A)."""
         if t >= self.T:
             return np.zeros(B.shape[:-1] + (model.N_STATES, model.N_ACTIONS))
         miss, fa = (self.eps if isinstance(self.eps, tuple) else (self.eps, self.eps))
@@ -59,9 +55,8 @@ class Planner:
             cont = cont + pe * np.einsum("sap,...sap->...sa", self.P, v_next)
         return r + cont
 
-    # ---------------------------------------------------------------- policies
     def act(self, method, b, t, s, rng, g_true=None, depth=1):
-        if callable(method):  # a learned policy: method(b, t, s, rng) -> action index
+        if callable(method):  # learned policy, method(b, t, s, rng) -> action
             return method(b, t, s, rng)
         if method == "oracle":
             return argmax_random(self.Q[g_true, t, s], rng)

@@ -1,21 +1,15 @@
 """
-The exact Bayes-optimal policy for the hallway POMDP (known, symmetric eps).
+exact bayes-optimal policy for the hallway (known, symmetric eps).
 
-Key fact: with symmetric flips the belief is determined by a small integer vector.
-Each step multiplies goal g's weight by (1 - eps) if g predicted the person's signal and
-by eps if it did not, so
-
-    b_t(g) ∝ b_0(g) * r^{m_g},   r = eps / (1 - eps),
-
-where m_g counts the signals that contradicted goal g. Only differences between the m_g
-matter, so the state of the belief MDP is (t, s, m - min(m)), a finite set. Backward
-induction over the reachable count vectors gives the exact optimal value and policy:
-
+trick: with symmetric flips the belief is just a small integer vector. each step multiplies
+goal g's weight by (1 - eps) if g predicted the signal and by eps if not, so
+    b_t(g) ~ b_0(g) * r^m_g,  r = eps / (1 - eps)
+where m_g = # of signals that contradicted g. only differences matter, so the belief mdp
+state is (t, s, m - min(m)), which is finite. then backward induction:
     V(t, s, m) = max_a [ sum_g b(g) R(s,a;g)
                          + sum_e P(e | b,s,a) sum_s' P(s'|s,a) V(t+1, s', m + inc(e)) ]
-
-with inc_g(e) = 1 when goal g's prediction disagrees with e. Counts are capped at K, where
-r^K < 1e-12, so a goal at the cap has belief below 1e-12 (treated as ruled out).
+inc_g(e) = 1 when g disagrees with e. counts capped at K where r^K < 1e-12, so a goal at
+the cap is basically ruled out.
 """
 
 import math
@@ -34,7 +28,7 @@ class BayesOptimal:
         self.r = eps / (1 - eps) if eps > 0 else 0.0
         self.K = 1 if self.r == 0 else int(math.ceil(math.log(tol) / math.log(self.r)))
         G, S, A = model.N_STATES, model.N_STATES, model.N_ACTIONS
-        # plain Python containers: the recursion visits many states, numpy per call is slow
+        # plain python lists bc the recursion hits tons of states and numpy per call is slow
         self.pe = [[[tuple(bool(not person_best[g, t, s, a]) for g in range(G)) for a in range(A)]
                     for s in range(S)] for t in range(T)]
         self.R = [[[float(model.R[g, s, a]) for g in range(G)] for a in range(A)] for s in range(S)]
@@ -47,7 +41,7 @@ class BayesOptimal:
         return tuple(min(x - lo, self.K) for x in m)
 
     def q_values(self, t, s, m):
-        """Exact optimal action values Q*(t, s, belief(m), a) for the three actions."""
+        """exact Q*(t, s, belief(m), a) for the 3 actions."""
         w = [self.w[k] for k in m]
         z = sum(w)
         b = [x / z for x in w]
@@ -75,7 +69,7 @@ class BayesOptimal:
         return v
 
     def counts_from_belief(self, b):
-        """Recover the contradiction counts from a belief (exact up to floating point)."""
+        """get the counts back from a belief (exact up to float error)."""
         if self.r == 0:
             return tuple(0 if x > 0 else self.K for x in b)
         top = max(b)

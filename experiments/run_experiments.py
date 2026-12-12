@@ -1,10 +1,8 @@
-"""
-Run every experiment in the paper and save the numbers to results/*.json.
+"""runs all the experiments and dumps numbers to results/*.json.
+2000 games per setting, same random numbers across methods (seed 0).
 
-    python3 experiments/run_experiments.py            # everything (a few minutes)
-    python3 experiments/run_experiments.py core       # just one: optimal | noise | asym | core | eps | drift | hand
-
-All experiments use 2000 games per setting with common random numbers (seed 0).
+    python3 experiments/run_experiments.py         # everything, takes a few min
+    python3 experiments/run_experiments.py core    # just one: optimal | noise | asym | core | eps | drift | hand
 """
 
 import json
@@ -33,7 +31,7 @@ def save(obj, fname):
 
 
 def core():
-    """Policies on the nominal hallway: horizon sweep at eps 0.05 and 0.3, noise sweep at T = 20."""
+    """basic hallway: sweep horizon T at eps 0.05 and 0.3, then sweep eps at T=20."""
     out = {"T_sweep": {}, "eps_sweep": {}}
     for eps in (0.05, 0.3):
         out["T_sweep"][str(eps)] = {}
@@ -47,7 +45,7 @@ def core():
 
 
 def unknown_eps():
-    """eps known / wrongly assumed 0.05 / inferred jointly with the goal."""
+    """what if eps isnt known: known vs wrongly assumed 0.05 vs inferred jointly w/ the goal."""
     out = {}
     for eps in (0.05, 0.1, 0.2, 0.3):
         out[str(eps)] = {}
@@ -58,7 +56,7 @@ def unknown_eps():
 
 
 def drift():
-    """A goal that moves to a neighbouring tile with probability rho per step; T = 40, eps = 0.1."""
+    """goal drifts to a neighbor tile w/ prob rho each step. T=40, eps=0.1."""
     out = {}
     for rho in (0.0, 0.02, 0.05, 0.1):
         out[str(rho)] = {"oracle": game.run(game.Setup(T=40, eps=0.1, rho=rho), "oracle", N)}
@@ -69,14 +67,14 @@ def drift():
     save(out, "drift.json")
 
 
-# Published single-trial ErrP decoding rates, as (miss rate, false-alarm rate):
-# monitoring an external agent, 75.8% of error and 63.2% of correct trials recognised
-# (Chavarriaga & Millan 2010); interaction paradigm, >= 79% and >= 82.4% (Ferrez & Millan 2008).
+# real single-trial errp decoding rates from the literature, as (miss rate, false alarm rate).
+# monitoring: 75.8% of error / 63.2% of correct trials detected (Chavarriaga & Millan 2010)
+# interaction: >= 79% / >= 82.4% (Ferrez & Millan 2008)
 ERRP_RATES = {"monitoring": (0.242, 0.368), "interaction": (0.21, 0.176)}
 
 
 def asymmetric():
-    """Asymmetric (published) ErrP noise: model it correctly vs assume a symmetric flip rate."""
+    """errp noise is asymmetric irl. model it right vs just assume one symmetric flip rate."""
     out = {}
     for name, (miss, fa) in ERRP_RATES.items():
         sym = round((miss + fa) / 2, 3)
@@ -105,7 +103,7 @@ def hand_tables():
 
 
 def hand():
-    """Model mismatch: plan with the assumed slip model or the hand's measured table."""
+    """model mismatch: plan w/ the assumed slip model vs the table measured on the hand."""
     worlds = hand_tables()
     out = {}
     for wname, P in worlds.items():
@@ -116,7 +114,7 @@ def hand():
                 for m in ("qmdp", "thompson"):
                     st = game.Setup(T=20, eps=eps, world_P=P, planner_P=PP)
                     out[f"{wname}|{eps}|{mname}|{m}"] = game.run(st, m, N)
-                    # per-goal breakdown for the figure
+                    # per goal breakdown, for the figure
                     per_goal = {}
                     for g in model.GOALS:
                         idx = [i for i in range(N) if int(__import__("numpy").random.default_rng([0, i]).integers(5)) == g]
@@ -127,7 +125,7 @@ def hand():
 
 
 def optimal():
-    """Exact Bayes-optimal regret (analytic, no sampling) for T <= 20, plus a simulated check."""
+    """exact Bayes-optimal regret for T <= 20 (computed, no sampling) + one simulated sanity check."""
     import numpy as np
     from hallway.optimal import BayesOptimal
     out = {"exact": {}, "simulated_check": {}}
@@ -150,9 +148,9 @@ def optimal():
 
 
 def high_noise():
-    """H2 near uninformative signals: eps up to 0.45 at T = 20 (exact optimum + policies),
-    plus the time until the belief on the true goal first reaches 0.9 (games where it never
-    does are excluded from steps_to_09 and counted in reached_09)."""
+    """H2 when signals are almost useless: eps up to 0.45 at T=20, exact optimum + policies.
+    also time until belief on the true goal first hits 0.9 (games that never get there
+    are left out of steps_to_09, they show up in reached_09)."""
     import numpy as np
     from hallway.optimal import BayesOptimal
     out = {"exact": {}, "policies": {}}

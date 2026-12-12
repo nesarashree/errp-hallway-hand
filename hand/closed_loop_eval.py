@@ -1,8 +1,7 @@
-"""
-Closed-loop games on the simulated hand (MuJoCo in the loop, no lookup tables):
-every goal x several seeds, in free space and with the bar. Writes results/hand_closed_loop.json.
+"""closed loop games on the sim hand (MuJoCo in the loop, no lookup tables).
+every goal x a few seeds, free space and with the bar.
 
-    python3 hand/closed_loop_eval.py
+    python3 hand/closed_loop_eval.py    # -> results/hand_closed_loop.json
 """
 
 import json

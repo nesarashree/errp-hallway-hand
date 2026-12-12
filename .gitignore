@@ -10,3 +10,4 @@ paper/*.bbl
 paper/*.blg
 /config.py
 paper/
+media/frames/

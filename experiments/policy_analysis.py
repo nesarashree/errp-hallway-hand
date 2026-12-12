@@ -1,10 +1,7 @@
-"""
-What does the Bayes-optimal policy do that the approximations do not?
-
-Follow the exact optimal policy for 2000 common-random-number games and, at every belief it
-visits, ask each approximate policy what it would do. Report how often its action is optimal,
-the exact value lost when it is not (Q*(best) - Q*(its action)), and what the disagreements look
-like (e.g. QMDP holds at the most likely goal while the optimum moves to probe).
+"""what does the Bayes-optimal policy do that the approximations dont?
+follow the optimal policy for 2000 games, at each belief ask every approx policy what it would do.
+reports how often it matches, value lost when not (Q*(best) - Q*(its action)), and what the
+disagreements look like (e.g. QMDP sits at the likeliest goal while optimal moves to probe).
 
     python3 experiments/policy_analysis.py      # -> results/policy_analysis.json
 """
@@ -48,18 +45,18 @@ def analyse(T, eps):
             good = q >= top - 1e-9
             loss = top - q
             n_dec += 1
-            # deterministic approximations: average over their tie set
+            # deterministic ones: average over ties
             cand = {"qmdp": b @ Q[:, t, s], "lookahead1": pl._qvalues(t, b, 1)[s], "lookahead2": pl._qvalues(t, b, 2)[s]}
             for k, v in cand.items():
                 ties = v >= v.max() - 1e-9
                 stats[k]["agree"].append(good[ties].mean()); stats[k]["loss"].append(loss[ties].mean())
-            # Thompson: exact expectation over the sampled goal and its tie set
+            # Thompson: exact expectation over sampled goal + ties
             ag = ls = 0.0
             for gg in range(5):
                 ties = best[gg, t, s]
                 ag += b[gg] * good[ties].mean(); ls += b[gg] * loss[ties].mean()
             stats["thompson"]["agree"].append(ag); stats["thompson"]["loss"].append(ls)
-            # characterise QMDP disagreements
+            # log what kind of mistakes QMDP makes
             vq = cand["qmdp"]; qties = vq >= vq.max() - 1e-9
             if not good[qties].any():
                 map_g = int(np.argmax(b))

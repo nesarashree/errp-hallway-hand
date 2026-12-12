@@ -1,5 +1,5 @@
-"""
-Draw every figure in the paper from results/*.json and media/frames/ into paper/figures/.
+"""makes all the paper figures from results/*.json and media/frames/.
+saves pdf + png into figures/plots/.
 
     python3 figures/make_figures.py
 """
@@ -16,10 +16,10 @@ from PIL import Image  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
-OUT = os.path.join(ROOT, "paper", "figures")
+OUT = os.path.join(ROOT, "figures", "plots")
 os.makedirs(OUT, exist_ok=True)
 
-# categorical order validated for colour-blind separation; text stays in neutral inks
+# colors picked to be colorblind safe, text stays neutral
 BLUE, ORANGE, AQUA, YELLOW, GRAY, INK = "#257de0", "#f47230", "#00b894", "#f2a600", "#666666", "#191919"
 STYLE = {"thompson": dict(color=BLUE, marker="o", label="Thompson (BCR)"),
          "qmdp": dict(color=ORANGE, marker="s", label="QMDP"),
@@ -30,6 +30,11 @@ plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.righ
                      "axes.edgecolor": "#999999", "axes.labelcolor": INK, "xtick.color": GRAY,
                      "ytick.color": GRAY, "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.6,
                      "lines.linewidth": 1.6, "lines.markersize": 4, "legend.frameon": False, "pdf.fonttype": 42})
+
+
+def save(fig, stem):
+    fig.savefig(os.path.join(OUT, stem + ".pdf"))
+    fig.savefig(os.path.join(OUT, stem + ".png"), dpi=200)
 
 
 def load(name):
@@ -83,7 +88,7 @@ def fig_regret():
         log_axis(ax)
     axes[0].set_ylabel("regret (log scale)")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=5, fontsize=7, frameon=False)
-    fig.savefig(os.path.join(OUT, "regret.pdf"))
+    save(fig, "regret")
     plt.close(fig)
 
 
@@ -104,7 +109,7 @@ def fig_drift():
         ax.set_xlabel("goal drift ρ")
         ax.set_title(t, fontsize=8, loc="left")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=2, fontsize=6)
-    fig.savefig(os.path.join(OUT, "drift.pdf"))
+    save(fig, "drift")
     plt.close(fig)
 
 
@@ -129,7 +134,7 @@ def fig_hand_mismatch():
     ax.set_ylim(0, 100)
     ax.grid(axis="x", visible=False)
     fig.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncol=2, fontsize=6)
-    fig.savefig(os.path.join(OUT, "hand_mismatch.pdf"))
+    save(fig, "hand_mismatch")
     plt.close(fig)
 
 
@@ -152,7 +157,7 @@ def fig_stuck():
     a2.set_ylabel("grip (%)")
     a2.set_xlabel("step t")
     a2.legend(fontsize=6, loc="lower right")
-    fig.savefig(os.path.join(OUT, "stuck_game.pdf"))
+    save(fig, "stuck_game")
     plt.close(fig)
 
 
@@ -176,12 +181,12 @@ def fig_rl():
         ax.set_xticks([1e3, 1e4, 1e5])
     axes[0].set_ylabel("regret (ε = 0.3)")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=2, fontsize=6.5, frameon=False)
-    fig.savefig(os.path.join(OUT, "rl.pdf"))
+    save(fig, "rl")
     plt.close(fig)
 
 
 def fig_filmstrip(tag, steps, path, crop=(100, 20, 400, 370)):
-    """A row of MuJoCo stills from a recorded closed-loop game, captioned with grip and belief."""
+    """row of MuJoCo stills from a recorded game, captioned w/ grip and belief."""
     r = load(f"{tag}.json")
     g = r["goal"]
     fig, axes = plt.subplots(1, len(steps), figsize=(7.0, 1.7), constrained_layout=True)
@@ -198,6 +203,7 @@ def fig_filmstrip(tag, steps, path, crop=(100, 20, 400, 370)):
                      + (f"\ntouch force {st['touch_force']:.0f} N" if st is not None and r.get("readout") == "force" else ""),
                      fontsize=6.5, color=INK)
     fig.savefig(path, dpi=300)
+    fig.savefig(path.replace(".pdf", ".png"), dpi=200)
     plt.close(fig)
 
 
@@ -208,6 +214,9 @@ if __name__ == "__main__":
             print("drew", f.__name__)
         except FileNotFoundError as e:
             print("skipped", f.__name__, "(missing", os.path.basename(e.filename) + ")")
+    if not os.path.isdir(os.path.join(ROOT, "media", "frames")):
+        print("skipped filmstrips (run hand/record.py first to make media/frames/)")
+        raise SystemExit
     fig_filmstrip("hand_bar_goal100", [0, 2, 4, 9, 20], os.path.join(OUT, "filmstrip_bar.pdf"))
     fig_filmstrip("hand_free_goal75", [0, 2, 4, 6, 20], os.path.join(OUT, "filmstrip_free.pdf"))
     if os.path.exists(os.path.join(RES, "hand_bar_goal100_force.json")):

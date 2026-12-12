@@ -1,12 +1,8 @@
-"""
-Measure the hand's transition table P(s' | s, a) on the 5 grip levels, for each scene and
-several read-out delays, and the contact force at each level. Writes data/hand_transitions.json.
+"""measures the hand's transition table P(s' | s, a) over the 5 grip levels, per scene and readout
+delay, plus contact force. for each s, a: settle at s, command clip(s + a), wait, round finger angle.
+sim is deterministic so tables are 0/1.
 
-For every grip level s and action a: settle the hand at s (0.5 s), command clip(s + a),
-wait `settle` seconds, read the mean finger angle and round it to the nearest level.
-The simulated hand is deterministic, so each table is 0/1.
-
-    python3 hand/measure_transitions.py
+    python3 hand/measure_transitions.py    # -> data/hand_transitions.json
 """
 
 import json
